@@ -1,50 +1,84 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export function ConfirmDetails() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [visible, setVisible] = useState(true);
+
+  const prefix = pathname.startsWith('/j3') ? '/j3' : '/j1';
+
+  const handleConfirm = () => {
+    navigate(`${prefix}/biometric`);
+  };
+
+  const handleEdit = () => {
+    navigate(-1);
+  };
+
+  if (!visible) return null;
 
   return (
     <div style={s.overlay}>
-      {/* Faded background */}
-      <div style={s.backdrop}>
-        <div style={s.fakeHeader}>
-          <span style={{ color: '#6c5ce7', fontWeight: 700, fontSize: 18 }}>← ZonePay</span>
+      <div style={s.backdrop} onClick={handleEdit} />
+      <div style={s.sheet}>
+        {/* Drag handle */}
+        <div style={s.handleWrap}>
+          <div style={s.handle} />
         </div>
-        <div style={{ padding: '24px 20px' }}>
-          <h1 style={{ fontSize: 26, fontWeight: 700, color: '#1a1a4e', margin: 0, opacity: 0.4 }}>Connect Your Bank</h1>
-          <p style={{ fontSize: 14, color: '#636e72', opacity: 0.3, marginTop: 8 }}>Fill in your account details to continue</p>
-        </div>
-      </div>
 
-      {/* Centered modal */}
-      <div style={s.modalWrapper}>
-        <div style={s.modal}>
-          <h2 style={s.title}>Confirm Your Details</h2>
+        <h2 style={s.heading}>Confirm Your Details</h2>
+
+        {/* Detail rows */}
+        <div style={s.rows}>
+          <div style={s.row}>
+            <span style={s.rowLabel}>PHONE</span>
+            <span style={s.rowValue}>0801 234 5678</span>
+          </div>
           <div style={s.divider} />
 
           <div style={s.row}>
-            <span style={s.label}>PHONE NUMBER</span>
-            <span style={s.value}>+234 801 234 5678</span>
+            <span style={s.rowLabel}>BANK</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#6c5ce7' }}>
+                account_balance
+              </span>
+              <span style={s.rowValue}>Zenith Bank</span>
+            </div>
           </div>
+          <div style={s.divider} />
 
           <div style={s.row}>
-            <span style={s.label}>BANK</span>
-            <span style={s.value}>GTBank</span>
+            <span style={s.rowLabel}>ACCOUNT</span>
+            <span style={s.rowValue}>2012345678</span>
           </div>
+          <div style={s.divider} />
 
           <div style={s.row}>
-            <span style={s.label}>ACCOUNT NUMBER</span>
-            <span style={s.value}>0123456789</span>
+            <span style={s.rowLabel}>ACCOUNT HOLDER</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={s.rowValue}>AMARA OKAFOR</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#27ae60', fontVariationSettings: "'FILL' 1" }}>
+                check_circle
+              </span>
+            </div>
           </div>
+        </div>
 
-          <div style={s.pill}>
-            <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#27ae60', marginRight: 6 }}>check_circle</span>
-            <span style={{ fontSize: 14, fontWeight: 500, color: '#27ae60' }}>Verified: Adaeze Okonkwo</span>
-          </div>
+        {/* Consent text */}
+        <p style={s.consent}>
+          By continuing, you agree to link this account for payments via{' '}
+          <span style={{ color: '#6c5ce7', fontWeight: 600 }}>ZonePay</span>.
+        </p>
 
-          <button style={s.confirmBtn} onClick={() => navigate('/j1/biometric')}>Confirm</button>
-          <button style={s.editBtn} onClick={() => navigate(-1)}>Edit</button>
+        {/* Confirm button */}
+        <button style={s.btn} onClick={handleConfirm}>
+          Confirm Details
+        </button>
+
+        {/* Edit link */}
+        <div style={s.editLink} onClick={handleEdit}>
+          Edit Details
         </div>
       </div>
     </div>
@@ -52,17 +86,98 @@ export function ConfirmDetails() {
 }
 
 const s: Record<string, React.CSSProperties> = {
-  overlay: { fontFamily: "'DM Sans', sans-serif", minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'rgba(30,30,60,0.5)' },
-  backdrop: { opacity: 0.5, pointerEvents: 'none' },
-  fakeHeader: { display: 'flex', alignItems: 'center', padding: '16px 20px', background: '#fff', borderBottom: '1px solid #dfe6e9' },
-  modalWrapper: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' },
-  modal: { background: '#fff', borderRadius: 20, padding: '28px 24px 24px', width: '100%', maxWidth: 358, boxShadow: '0 16px 48px rgba(0,0,0,0.2)' },
-  title: { fontSize: 22, fontWeight: 700, color: '#1a1a4e', margin: '0 0 16px 0', textAlign: 'center' as const },
-  divider: { height: 1, background: '#dfe6e9', marginBottom: 20 },
-  row: { marginBottom: 20 },
-  label: { fontSize: 11, fontWeight: 600, color: '#636e72', letterSpacing: 0.8, display: 'block', marginBottom: 4, textTransform: 'uppercase' as const },
-  value: { fontSize: 16, fontWeight: 500, color: '#2d3436' },
-  pill: { display: 'inline-flex', alignItems: 'center', background: '#eafaf1', borderRadius: 20, padding: '8px 16px', marginBottom: 24 },
-  confirmBtn: { width: '100%', padding: '16px 0', background: '#6c5ce7', color: '#fff', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer', marginBottom: 12 },
-  editBtn: { width: '100%', padding: '16px 0', background: 'transparent', color: '#6c5ce7', border: '1.5px solid #6c5ce7', borderRadius: 12, fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer' },
+  overlay: {
+    position: 'fixed',
+    inset: 0,
+    display: 'flex',
+    flexDirection: 'column' as const,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+    fontFamily: "'DM Sans', sans-serif",
+  },
+  backdrop: {
+    position: 'absolute',
+    inset: 0,
+    background: 'rgba(0,0,0,0.4)',
+  },
+  sheet: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: 400,
+    background: '#fff',
+    borderRadius: 24,
+    padding: '12px 24px 32px',
+    zIndex: 1,
+    boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
+    margin: '0 16px',
+  },
+  handleWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    background: '#e8e9ed',
+  },
+  heading: {
+    fontSize: 20,
+    fontWeight: 700,
+    color: '#1a1a4e',
+    margin: '0 0 24px',
+  },
+  rows: { marginBottom: 20 },
+  row: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '14px 0',
+  },
+  rowLabel: {
+    fontSize: 12,
+    fontWeight: 600,
+    letterSpacing: 0.5,
+    color: '#636e72',
+    textTransform: 'uppercase' as const,
+  },
+  rowValue: {
+    fontSize: 15,
+    fontWeight: 600,
+    color: '#2d3436',
+  },
+  divider: {
+    height: 1,
+    background: '#e8e9ed',
+  },
+  consent: {
+    fontSize: 13,
+    color: '#636e72',
+    textAlign: 'center' as const,
+    lineHeight: 1.5,
+    margin: '0 0 24px',
+  },
+  btn: {
+    width: '100%',
+    padding: 16,
+    borderRadius: 12,
+    border: 'none',
+    background: 'linear-gradient(135deg, #6c5ce7, #5a4bd1)',
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 600,
+    fontFamily: "'DM Sans', sans-serif",
+    cursor: 'pointer',
+    boxShadow: '0 4px 16px rgba(108,92,231,0.3)',
+  },
+  editLink: {
+    textAlign: 'center' as const,
+    fontSize: 14,
+    fontWeight: 600,
+    color: '#6c5ce7',
+    marginTop: 16,
+    cursor: 'pointer',
+  },
 };

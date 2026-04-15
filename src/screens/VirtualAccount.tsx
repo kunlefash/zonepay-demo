@@ -3,119 +3,268 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 export function VirtualAccount() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const prefix = location.pathname.startsWith('/j3') ? '/j3' : '/j1';
-  const [showBanner, setShowBanner] = useState(true);
+  const { pathname } = useLocation();
   const [dots, setDots] = useState('');
-  const [fadeOut, setFadeOut] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const fadeTimer = setTimeout(() => setFadeOut(true), 5000);
-    const navTimer = setTimeout(() => navigate(`${prefix}/confirmation`), 6000);
-    return () => { clearTimeout(fadeTimer); clearTimeout(navTimer); };
-  }, [navigate, prefix]);
+  const prefix = pathname.startsWith('/j6')
+    ? '/j6'
+    : pathname.startsWith('/j2')
+    ? '/j2'
+    : '/j1';
 
+  // Animated dots
   useEffect(() => {
-    const interval = setInterval(() => setDots(p => p.length >= 3 ? '' : p + '.'), 500);
-    return () => clearInterval(interval);
+    const id = setInterval(() => {
+      setDots((d) => (d.length >= 3 ? '' : d + '.'));
+    }, 500);
+    return () => clearInterval(id);
   }, []);
 
+  // Auto-advance after 5s
+  useEffect(() => {
+    const t = setTimeout(() => navigate(`${prefix}/confirmation`), 5000);
+    return () => clearTimeout(t);
+  }, [navigate, prefix]);
+
   const handleCopy = () => {
-    navigator.clipboard?.writeText('9928374610');
+    navigator.clipboard?.writeText('5012345678');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleBack = () => navigate(-1);
+
   return (
-    <div style={{ ...s.container, opacity: fadeOut ? 0 : 1, transition: 'opacity 0.8s ease' }}>
-      {showBanner && (
-        <div style={s.pwaBanner}>
-          <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#6c5ce7', marginRight: 8, flexShrink: 0 }}>install_mobile</span>
-          <span style={s.bannerText}>Add ZonePay to your home screen for faster payments</span>
-          <button style={s.bannerClose} onClick={() => setShowBanner(false)}>
-            <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#636e72' }}>close</span>
-          </button>
+    <div style={s.page}>
+      <div style={s.wrapper}>
+        {/* Header */}
+        <div style={s.header}>
+          <span className="material-symbols-outlined" style={s.backBtn} onClick={handleBack}>
+            arrow_back
+          </span>
+          <span style={s.headerTitle}>Transfer Details</span>
+          <div style={{ width: 32 }} />
         </div>
-      )}
 
-      <div style={s.header}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className="material-symbols-outlined" style={{ fontSize: 22, color: '#6c5ce7' }}>arrow_back</span>
-          <span style={s.headerTitle}>ZonePay</span>
-        </div>
-        {/* No download icon — removed per request */}
-        <div style={{ width: 24 }} />
-      </div>
-
-      {/* Step indicator */}
-      <div style={s.stepBar}>
-        <div style={s.stepDot} /><div style={s.stepDot} /><div style={s.stepDot} /><div style={s.stepDotActive} />
-        <span style={s.stepText}>Step 4 of 4</span>
-      </div>
-
-      <div style={s.body}>
-        <p style={s.payLabel}>Pay SkyWings Airlines</p>
-        <h1 style={s.amount}>₦185,000</h1>
-
-        <div style={s.card}>
-          <div style={s.cardRow}>
-            <div>
-              <span style={s.cardLabel}>ACCOUNT NUMBER</span>
-              <span style={s.cardValue}>9928374610</span>
-            </div>
-            <button style={s.copyBtn} onClick={handleCopy}>
-              <span className="material-symbols-outlined" style={{ fontSize: 14, marginRight: 4 }}>content_copy</span>
-              COPY
-            </button>
-          </div>
-          <div style={s.cardDivider} />
+        {/* Transaction banner */}
+        <div style={s.txBanner}>
+          <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#fff' }}>
+            account_balance_wallet
+          </span>
           <div>
-            <span style={s.cardLabel}>BANK NAME</span>
-            <span style={s.cardValue}>Providus Bank</span>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>
+              {'\u20A6'}12,450 to Metro Supermarket
+            </div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)' }}>
+              (includes {'\u20A6'}50 one-time setup fee)
+            </div>
           </div>
         </div>
 
-        <p style={s.instruction}>Transfer ₦185,000 from your GTBank app to complete setup and pay SkyWings Airlines</p>
+        {/* Content */}
+        <div style={s.content}>
+          <h1 style={s.heading}>Transfer to Complete Setup</h1>
 
-        <div style={s.dotsContainer}>
-          <div style={s.dotAnim}><span /><span /><span /></div>
-          <style>{`
-            @keyframes dotBounce { 0%,80%,100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1.1); } }
-            .anim-dot span { width: 10px; height: 10px; border-radius: 50%; background: #27ae60; display: inline-block; margin: 0 4px; animation: dotBounce 1.2s ease-in-out infinite; }
-            .anim-dot span:nth-child(2) { animation-delay: 0.2s; }
-            .anim-dot span:nth-child(3) { animation-delay: 0.4s; }
-          `}</style>
+          {/* Details card */}
+          <div style={s.card}>
+            <div style={s.detailRow}>
+              <span style={s.detailLabel}>ACCOUNT NAME</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#6c5ce7' }}>
+                  account_balance
+                </span>
+                <span style={s.detailValue}>Metro Supermarket — ZonePay</span>
+              </div>
+            </div>
+
+            <div style={s.detailRow}>
+              <span style={s.detailLabel}>BANK NAME</span>
+              <span style={s.detailValue}>9PSB</span>
+            </div>
+
+            <div style={s.detailRow}>
+              <span style={s.detailLabel}>ACCOUNT NUMBER</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={s.acctNumber}>5012345678</span>
+                <button style={s.copyBtn} onClick={handleCopy}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 14, color: '#fff' }}>
+                    content_copy
+                  </span>
+                  {copied ? 'Copied!' : 'Copy'}
+                </button>
+              </div>
+            </div>
+
+            <div style={s.detailRow}>
+              <span style={s.detailLabel}>Requested Amount</span>
+              <span style={{ fontSize: 18, fontWeight: 700, color: '#1a1a4e' }}>
+                {'\u20A6'}12,450
+              </span>
+            </div>
+          </div>
+
+          {/* Info text */}
+          <div style={s.infoRow}>
+            <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#636e72', flexShrink: 0 }}>
+              info
+            </span>
+            <span style={s.infoText}>
+              Open your Zenith Bank app and transfer the exact amount to this account.
+            </span>
+          </div>
+
+          {/* Waiting indicator */}
+          <div style={s.waitingBox}>
+            <style>{`
+              @keyframes waitPulse {
+                0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+                40% { opacity: 1; transform: scale(1); }
+              }
+            `}</style>
+            <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: '#6c5ce7',
+                    animation: `waitPulse 1.4s infinite`,
+                    animationDelay: `${i * 0.2}s`,
+                  }}
+                />
+              ))}
+            </div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#2d3436' }}>
+              Waiting for your transfer{dots}
+            </div>
+            <div style={{ fontSize: 12, color: '#636e72', marginTop: 2 }}>
+              Usually takes less than 30 seconds
+            </div>
+          </div>
+
+          {/* Trouble link */}
+          <div style={s.troubleLink}>
+            Having trouble?{' '}
+            <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#6c5ce7', verticalAlign: 'middle' }}>
+              help
+            </span>
+          </div>
         </div>
-        <p style={s.waitingText}>Waiting for your transfer{dots}</p>
-
-        <button style={s.troubleLink}>Having trouble?</button>
       </div>
-
     </div>
   );
 }
 
 const s: Record<string, React.CSSProperties> = {
-  container: { fontFamily: "'DM Sans', sans-serif", minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#fff' },
-  pwaBanner: { background: '#f0eef9', padding: '10px 16px', display: 'flex', alignItems: 'center' },
-  bannerText: { fontSize: 13, color: '#1a1a4e', fontWeight: 500, flex: 1 },
-  bannerClose: { background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', marginLeft: 8 },
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #dfe6e9' },
-  headerTitle: { fontSize: 18, fontWeight: 700, color: '#1a1a4e' },
-  stepBar: { display: 'flex', alignItems: 'center', gap: 6, padding: '12px 20px' },
-  stepDot: { width: 24, height: 4, borderRadius: 99, background: '#dfe6e9' },
-  stepDotActive: { width: 24, height: 4, borderRadius: 99, background: '#6c5ce7' },
-  stepText: { fontSize: 11, color: '#636e72', marginLeft: 'auto', fontWeight: 600, letterSpacing: 0.5 },
-  body: { flex: 1, padding: '20px 20px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center' },
-  payLabel: { fontSize: 14, color: '#636e72', margin: '0 0 4px 0' },
-  amount: { fontSize: 32, fontWeight: 700, color: '#1a1a4e', margin: '0 0 24px 0' },
-  card: { width: '100%', border: '1px solid #dfe6e9', borderRadius: 12, padding: 20, marginBottom: 20 },
-  cardRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  cardLabel: { fontSize: 11, fontWeight: 600, color: '#636e72', letterSpacing: 0.8, display: 'block', marginBottom: 4, textTransform: 'uppercase' as const },
-  cardValue: { fontSize: 18, fontWeight: 600, color: '#2d3436', display: 'block' },
-  copyBtn: { display: 'flex', alignItems: 'center', background: 'transparent', color: '#27ae60', border: '1.5px solid #27ae60', borderRadius: 6, padding: '6px 12px', fontSize: 12, fontWeight: 700, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer', letterSpacing: 0.5 },
-  cardDivider: { height: 1, background: '#dfe6e9', margin: '16px 0' },
-  instruction: { fontSize: 14, color: '#636e72', textAlign: 'center' as const, lineHeight: 1.6, margin: '0 0 24px 0', maxWidth: 340 },
-  dotsContainer: { marginBottom: 8 },
-  dotAnim: {},
-  waitingText: { fontSize: 15, color: '#27ae60', fontStyle: 'italic', fontWeight: 500, marginBottom: 24 },
-  troubleLink: { background: 'none', border: 'none', color: '#6c5ce7', fontSize: 14, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer' },
+  page: {
+    minHeight: '100vh',
+    background: '#f7f8fc',
+    fontFamily: "'DM Sans', sans-serif",
+    display: 'flex',
+    justifyContent: 'center',
+  },
+  wrapper: { width: '100%', maxWidth: 400 },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '16px 20px',
+    background: '#fff',
+  },
+  backBtn: { fontSize: 22, color: '#6c5ce7', cursor: 'pointer' },
+  headerTitle: { fontSize: 16, fontWeight: 700, color: '#1a1a4e' },
+  txBanner: {
+    background: 'linear-gradient(135deg, #6c5ce7, #5a4bd1)',
+    padding: '14px 20px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+  },
+  content: {
+    background: '#fff',
+    borderRadius: '24px 24px 0 0',
+    padding: '24px 24px 32px',
+    minHeight: 'calc(100vh - 120px)',
+  },
+  heading: {
+    fontSize: 20,
+    fontWeight: 700,
+    color: '#1a1a4e',
+    margin: '0 0 20px',
+  },
+  card: {
+    background: '#fff',
+    borderRadius: 16,
+    border: '1px solid #e8e9ed',
+    padding: '4px 20px',
+    marginBottom: 20,
+  },
+  detailRow: {
+    padding: '14px 0',
+    borderBottom: '1px solid #f0f0f4',
+  },
+  detailLabel: {
+    fontSize: 11,
+    fontWeight: 600,
+    letterSpacing: 0.5,
+    color: '#636e72',
+    textTransform: 'uppercase' as const,
+    marginBottom: 4,
+    display: 'block',
+  },
+  detailValue: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: '#2d3436',
+  },
+  acctNumber: {
+    fontSize: 24,
+    fontWeight: 700,
+    color: '#1a1a4e',
+    letterSpacing: 1,
+  },
+  copyBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    padding: '6px 12px',
+    borderRadius: 8,
+    border: 'none',
+    background: '#27ae60',
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 600,
+    fontFamily: "'DM Sans', sans-serif",
+    cursor: 'pointer',
+  },
+  infoRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 24,
+  },
+  infoText: {
+    fontSize: 13,
+    color: '#636e72',
+    lineHeight: 1.5,
+  },
+  waitingBox: {
+    background: '#f7f8fc',
+    borderRadius: 12,
+    padding: '20px',
+    textAlign: 'center' as const,
+    display: 'flex',
+    flexDirection: 'column' as const,
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  troubleLink: {
+    textAlign: 'center' as const,
+    fontSize: 14,
+    color: '#636e72',
+    cursor: 'pointer',
+  },
 };

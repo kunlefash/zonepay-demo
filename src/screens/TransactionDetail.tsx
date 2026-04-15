@@ -1,252 +1,584 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-type ViewState = 'detail' | 'pending' | 'failed';
-
-const TX_DATA: Record<string, { merchant: string; amount: string; date: string; source: string; ref: string; status: string; statusColor: string; icon: string }> = {
-  'skywings-1': { merchant: 'SkyWings Airlines', amount: '₦185,000', date: '07 Apr 2026, 14:23', source: 'GTBank ****4521', ref: 'TXN-882..91-TA', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'flight' },
-  'skywings-2': { merchant: 'SkyWings Airlines', amount: '₦185,000', date: '05 Apr 2026, 09:12', source: 'GTBank ****4521', ref: 'TXN-771..42-SW', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'flight' },
-  'shoprite': { merchant: 'ShopRite Lekki', amount: '₦12,450', date: '03 Apr 2026, 16:45', source: 'GTBank ****4521', ref: 'TXN-553..18-SR', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'shopping_cart' },
-  'bolt': { merchant: 'Bolt Ride', amount: '₦3,200', date: '01 Apr 2026, 22:10', source: 'GTBank ****4521', ref: 'TXN-442..77-BR', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'directions_car' },
-  'gtbank': { merchant: 'GTBank Transfer', amount: '₦50,000', date: '28 Mar 2026, 09:15', source: 'GTBank ****4521', ref: 'ZP-882947102', status: 'PENDING', statusColor: '#f39c12', icon: 'account_balance' },
-  'chicken': { merchant: 'Chicken Republic', amount: '₦4,800', date: '25 Mar 2026, 13:30', source: 'GTBank ****4521', ref: 'TXN-228..61-CR', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'restaurant' },
-  'mtn': { merchant: 'MTN Airtime', amount: '₦2,000', date: '22 Mar 2026, 08:00', source: 'GTBank ****4521', ref: 'TXN-117..33-MT', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'signal_cellular_alt' },
-  'pep': { merchant: 'PEP Stores', amount: '₦8,900', date: '18 Mar 2026, 15:20', source: 'GTBank ****4521', ref: 'TXN-006..92-PS', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'storefront' },
-  'uber': { merchant: 'Uber Ride', amount: '₦5,600', date: '15 Mar 2026, 19:45', source: 'GTBank ****4521', ref: 'TXN-995..14-UR', status: 'FAILED', statusColor: '#e74c3c', icon: 'directions_car' },
-  'access': { merchant: 'Access Bank Transfer', amount: '₦25,000', date: '10 Mar 2026, 11:30', source: 'Access Bank ****7829', ref: 'TXN-884..56-AB', status: 'SUCCESSFUL', statusColor: '#27ae60', icon: 'account_balance' },
+const TX_DATA: Record<
+  string,
+  {
+    merchant: string;
+    amount: string;
+    date: string;
+    source: string;
+    ref: string;
+    status: 'SUCCESSFUL' | 'PENDING' | 'FAILED';
+    type: string;
+    fee?: string;
+    reason?: string;
+    statusNote?: string;
+  }
+> = {
+  'metro-1': {
+    merchant: 'Metro Supermarket',
+    amount: '₦12,400.00',
+    date: '10 Apr 2026, 14:23',
+    source: 'Zenith Bank ****5678',
+    ref: 'TXN-2026-A8F3K',
+    status: 'SUCCESSFUL',
+    type: 'QR Payment',
+    fee: '₦35.00 (included)',
+  },
+  'metro-2': {
+    merchant: 'Metro Supermarket',
+    amount: '₦8,200.00',
+    date: '13 Apr 2026, 14:23',
+    source: 'Zenith Bank ****5678',
+    ref: 'TXN-2026-B9G4L',
+    status: 'SUCCESSFUL',
+    type: 'QR Payment',
+    fee: '₦35.00 (included)',
+  },
+  'lekki-1': {
+    merchant: 'Lekki Pharmacy',
+    amount: '₦4,800.00',
+    date: '9 Apr 2026, 11:05',
+    source: 'Zenith Bank ****5678',
+    ref: 'TXN-2026-P5J3N',
+    status: 'PENDING',
+    type: 'QR Payment',
+    statusNote: 'Confirming with Zenith Bank...',
+  },
+  'travelbot-1': {
+    merchant: 'TravelBot',
+    amount: '₦185,000.00',
+    date: '5 Apr 2026, 16:40',
+    source: 'Zenith Bank ****5678',
+    ref: 'TXN-2026-C7H5M',
+    status: 'SUCCESSFUL',
+    type: 'QR Payment',
+    fee: '₦35.00 (included)',
+  },
+  'kola-1': {
+    merchant: 'Kola Pharmacy',
+    amount: '₦2,300.00',
+    date: '8 Apr 2026, 08:22',
+    source: 'Zenith Bank ****5678',
+    ref: 'TXN-2026-F2K8M',
+    status: 'FAILED',
+    type: 'QR Payment',
+    reason: 'Bank declined — insufficient funds',
+  },
 };
 
 export function TransactionDetail() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const txId = params.get('id') || 'skywings-1';
-  const tx = TX_DATA[txId] || TX_DATA['skywings-1'];
-  const isPending = tx.status === 'PENDING';
-  const isFailed = tx.status === 'FAILED';
+  const txId = params.get('id') || 'metro-1';
+  const tx = TX_DATA[txId] || TX_DATA['metro-1'];
 
-  const [view, setView] = useState<ViewState>(isPending ? 'pending' : 'detail');
-
-  const handleCheckStatus = () => {
-    setView('failed');
-  };
-
-  // ── PENDING VIEW ──
-  if (view === 'pending') {
-    return (
-      <div style={s.container}>
-        <div style={s.header}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="material-symbols-outlined" style={{ fontSize: 20, color: '#6c5ce7' }}>account_balance_wallet</span>
-            <span style={{ fontSize: 18, fontWeight: 700, color: '#1a1a4e' }}>ZonePay</span>
-          </div>
-          <span className="material-symbols-outlined" style={{ fontSize: 24, color: '#636e72', cursor: 'pointer' }}>help_outline</span>
-        </div>
-
-        <div style={s.pendingBody}>
-          <div style={s.pendingIcon}>
-            <span className="material-symbols-outlined" style={{ fontSize: 40, color: '#f39c12' }}>schedule</span>
-          </div>
-          <h1 style={s.pendingHeading}>Payment Pending</h1>
-          <p style={s.pendingSub}>Your payment is being confirmed. This may take a moment.</p>
-
-          <div style={s.pendingCard}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <span style={s.pendingLabel}>MERCHANT</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                  <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#1a1a4e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#fff' }}>{tx.icon}</span>
-                  </div>
-                  <span style={{ fontSize: 16, fontWeight: 600, color: '#1a1a4e' }}>{tx.merchant}</span>
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' as const }}>
-                <span style={s.pendingLabel}>STATUS</span>
-                <div style={s.awaitingBadge}>AWAITING</div>
-              </div>
-            </div>
-            <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 16 }}>
-              <span style={s.pendingLabel}>TOTAL AMOUNT</span>
-              <h2 style={{ fontSize: 28, fontWeight: 800, color: '#1a1a4e', margin: '4px 0 0' }}>{tx.amount}</h2>
-            </div>
-          </div>
-
-          <div style={{ width: '100%', marginBottom: 32 }}>
-            <div style={s.infoRow}>
-              <span style={s.infoLabel}>Reference ID</span>
-              <span style={s.infoValue}>{tx.ref}</span>
-            </div>
-            <div style={s.infoRow}>
-              <span style={s.infoLabel}>Payment Method</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#636e72' }}>account_balance</span>
-                <span style={s.infoValue}>Direct Bank</span>
-              </div>
-            </div>
-          </div>
-
-          <button style={s.checkStatusBtn} onClick={handleCheckStatus}>Check Status</button>
-          <p style={s.disclaimer}>Your account will not be debited unless the payment is confirmed, for debited amount expect reversal within 24 hours</p>
-        </div>
-
-        <div style={s.securedFooter}>
-          <span className="material-symbols-outlined" style={{ fontSize: 14, color: '#636e72', marginRight: 4 }}>lock</span>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#636e72', letterSpacing: 1 }}>SECURED BY ZONEPAY</span>
-        </div>
-      </div>
-    );
+  if (tx.status === 'PENDING') {
+    return <PendingView tx={tx} navigate={navigate} />;
   }
-
-  // ── FAILED VIEW ──
-  if (view === 'failed') {
-    return (
-      <div style={s.container}>
-        <style>{`@keyframes xPop { 0% { transform: scale(0); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }`}</style>
-        <div style={s.header}>
-          <button style={s.backBtn} onClick={() => navigate(-1)}>
-            <span className="material-symbols-outlined" style={{ fontSize: 22, color: '#1a1a4e' }}>arrow_back</span>
-          </button>
-          <span style={s.headerTitle}>Transaction Status</span>
-          <div style={{ width: 22 }} />
-        </div>
-
-        <div style={s.failedBody}>
-          <div style={s.failedIcon}>
-            <span className="material-symbols-outlined" style={{ fontSize: 36, color: '#fff', fontVariationSettings: "'FILL' 1", animation: 'xPop 0.5s cubic-bezier(0.34,1.56,0.64,1)' }}>close</span>
-          </div>
-          <div style={s.failedBadge}>FAILED</div>
-          <h1 style={s.failedHeading}>Payment could not be completed</h1>
-
-          <div style={s.failedCard}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, borderBottom: '1px solid #f0f0f0', paddingBottom: 16 }}>
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#f0eef9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#6c5ce7' }}>{tx.icon}</span>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#636e72', fontWeight: 600, letterSpacing: 0.5 }}>MERCHANT</span>
-                <p style={{ fontSize: 16, fontWeight: 600, color: '#1a1a4e', margin: '2px 0 0' }}>{tx.merchant}</p>
-              </div>
-            </div>
-            <span style={{ fontSize: 11, color: '#636e72', fontWeight: 600, letterSpacing: 0.5 }}>TOTAL AMOUNT</span>
-            <h2 style={{ fontSize: 28, fontWeight: 800, color: '#1a1a4e', margin: '4px 0 0' }}>{tx.amount}</h2>
-          </div>
-        </div>
-
-        <div style={s.failedFooter}>
-          <button style={s.retryBtn} onClick={() => navigate('/j4-pay/review')}>Retry Payment</button>
-          <button style={s.closeBtn} onClick={() => navigate('/dashboard')}>Close</button>
-        </div>
-      </div>
-    );
+  if (tx.status === 'FAILED') {
+    return <FailedView tx={tx} navigate={navigate} />;
   }
+  return <SuccessView tx={tx} navigate={navigate} />;
+}
 
-  // ── DEFAULT DETAIL VIEW ──
+/* ────────────────────────────────── SUCCESS ────────────────────────────────── */
+
+function SuccessView({
+  tx,
+  navigate,
+}: {
+  tx: (typeof TX_DATA)[string];
+  navigate: ReturnType<typeof useNavigate>;
+}) {
   return (
     <div style={s.container}>
+      {/* Header */}
       <div style={s.header}>
         <button style={s.backBtn} onClick={() => navigate(-1)}>
-          <span className="material-symbols-outlined" style={{ fontSize: 22, color: '#1a1a4e' }}>arrow_back</span>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 22, color: '#6c5ce7' }}
+          >
+            arrow_back
+          </span>
         </button>
         <span style={s.headerTitle}>Transaction Details</span>
         <div style={{ width: 22 }} />
       </div>
 
-      <div style={s.detailBody}>
-        <div style={{ ...s.statusBadge, background: isFailed ? '#fdeaea' : '#eafaf1' }}>
-          <span className="material-symbols-outlined" style={{ fontSize: 14, color: isFailed ? '#e74c3c' : '#27ae60', marginRight: 4, fontVariationSettings: "'FILL' 1" }}>
-            {isFailed ? 'cancel' : 'check_circle'}
+      <div style={s.body}>
+        {/* Status badge */}
+        <div style={{ ...s.statusPill, background: '#eafaf1' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: '#27ae60', letterSpacing: 0.5 }}>
+            TRANSFER SUCCESSFUL
           </span>
-          <span style={{ fontSize: 12, fontWeight: 700, color: isFailed ? '#e74c3c' : '#27ae60', letterSpacing: 0.5 }}>{tx.status}</span>
         </div>
 
-        <h1 style={s.detailMerchant}>{tx.merchant}</h1>
-        <h2 style={s.detailAmount}>{tx.amount}</h2>
-
-        <div style={s.detailsCard}>
-          {[
-            ['DATE AND TIME', tx.date],
-            ['FUNDING SOURCE', tx.source],
-            ['RECIPIENT', tx.merchant],
-            ['TRANSACTION REFERENCE', tx.ref],
-            ['TRANSACTION TYPE', 'Checkout'],
-          ].map(([label, value], i) => (
-            <div key={i} style={s.detailRow}>
-              <span style={s.detailLabel}>{label}</span>
-              {label === 'FUNDING SOURCE' ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#636e72' }}>account_balance</span>
-                  <span style={s.detailValue}>{value}</span>
-                </div>
-              ) : label === 'TRANSACTION REFERENCE' ? (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={s.detailValue}>{value}</span>
-                  <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#636e72', cursor: 'pointer' }}>content_copy</span>
-                </div>
-              ) : label === 'TRANSACTION TYPE' ? (
-                <span style={s.typeBadge}>{value}</span>
-              ) : (
-                <span style={s.detailValue}>{value}</span>
-              )}
-            </div>
-          ))}
+        {/* Green check */}
+        <div style={s.successCircle}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 40, color: '#ffffff', fontVariationSettings: "'FILL' 1" }}
+          >
+            check
+          </span>
         </div>
-      </div>
 
-      <div style={s.shareFooter}>
-        <button style={s.shareBtn}>
-          <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#fff', marginRight: 8 }}>share</span>
+        <h2 style={s.merchantName}>{tx.merchant}</h2>
+        <h1 style={s.amount}>₦{tx.amount.replace('₦', '')}</h1>
+
+        {/* Detail card */}
+        <div style={s.detailCard}>
+          <DetailRow label="DATE" value={tx.date} />
+          <DetailRow label="REFERENCE" value={tx.ref} copyable />
+          <DetailRow label="FROM" value={tx.source} bankIcon />
+          <DetailRow label="TYPE" value={tx.type} typeIcon />
+          {tx.fee && <DetailRow label="FEE" value={tx.fee} />}
+        </div>
+
+        {/* Share button */}
+        <button style={s.primaryBtn} onClick={() => {}}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 18, color: '#fff', marginRight: 8 }}
+          >
+            share
+          </span>
           Share Receipt
         </button>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 16 }}>
-          <span className="material-symbols-outlined" style={{ fontSize: 14, color: '#636e72', marginRight: 4 }}>lock</span>
-          <span style={{ fontSize: 12, color: '#636e72' }}>Secured by ZonePay</span>
-        </div>
+        <button style={s.linkBtn} onClick={() => navigate(-1)}>
+          Done
+        </button>
       </div>
     </div>
   );
 }
 
+/* ────────────────────────────────── FAILED ─────────────────────────────────── */
+
+function FailedView({
+  tx,
+  navigate,
+}: {
+  tx: (typeof TX_DATA)[string];
+  navigate: ReturnType<typeof useNavigate>;
+}) {
+  return (
+    <div style={s.container}>
+      {/* Header */}
+      <div style={s.header}>
+        <button style={s.backBtn} onClick={() => navigate(-1)}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 22, color: '#6c5ce7' }}
+          >
+            arrow_back
+          </span>
+        </button>
+        <span style={s.headerTitle}>Transaction Detail</span>
+        <span
+          className="material-symbols-outlined"
+          style={{ fontSize: 22, color: '#636e72', cursor: 'pointer' }}
+        >
+          info
+        </span>
+      </div>
+
+      <div style={s.body}>
+        {/* Status badge */}
+        <div style={{ ...s.statusPill, background: '#fdeaea' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: '#e74c3c', letterSpacing: 0.5 }}>
+            Transaction Failed
+          </span>
+        </div>
+
+        {/* Red X */}
+        <div style={s.failedCircle}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 36, color: '#ffffff', fontVariationSettings: "'FILL' 1" }}
+          >
+            close
+          </span>
+        </div>
+
+        <h2 style={s.merchantName}>{tx.merchant}</h2>
+        <h1 style={s.amount}>₦{tx.amount.replace('₦', '')}</h1>
+
+        {/* Warning banner */}
+        <div style={s.warningBanner}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 20, color: '#f39c12', flexShrink: 0, marginTop: 2 }}
+          >
+            info
+          </span>
+          <div>
+            <p style={s.warningTitle}>Your account was not charged</p>
+            <p style={s.warningText}>
+              The payment could not be completed. No money left your account.
+            </p>
+          </div>
+        </div>
+
+        {/* Detail card */}
+        <div style={s.detailCard}>
+          <DetailRow label="DATE" value={tx.date} />
+          <DetailRow label="REFERENCE" value={tx.ref} />
+          <DetailRow label="FROM" value={tx.source} bankIcon />
+          <DetailRow
+            label="REASON"
+            value={tx.reason || ''}
+            valueColor="#e74c3c"
+          />
+          <DetailRow label="TYPE" value={tx.type} />
+        </div>
+
+        <button style={s.primaryBtn} onClick={() => navigate(-1)}>
+          Retry Payment
+        </button>
+        <button style={s.linkBtn} onClick={() => navigate('/dashboard')}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ────────────────────────────────── PENDING ────────────────────────────────── */
+
+function PendingView({
+  tx,
+  navigate,
+}: {
+  tx: (typeof TX_DATA)[string];
+  navigate: ReturnType<typeof useNavigate>;
+}) {
+  return (
+    <div style={s.container}>
+      {/* Header */}
+      <div style={s.header}>
+        <button style={s.backBtn} onClick={() => navigate(-1)}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 22, color: '#6c5ce7' }}
+          >
+            arrow_back
+          </span>
+        </button>
+        <span style={s.headerTitle}>Transaction Details</span>
+        <div style={{ width: 22 }} />
+      </div>
+
+      <div style={s.body}>
+        {/* Status badge */}
+        <div style={{ ...s.statusPill, background: '#fef9e7' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: '#f39c12', letterSpacing: 0.5 }}>
+            Transaction Pending
+          </span>
+        </div>
+
+        {/* Orange clock */}
+        <div style={s.pendingCircle}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 36, color: '#ffffff', fontVariationSettings: "'FILL' 1" }}
+          >
+            schedule
+          </span>
+        </div>
+
+        <h2 style={s.merchantName}>{tx.merchant}</h2>
+        <h1 style={s.amount}>₦{tx.amount.replace('₦', '')}</h1>
+
+        {/* Warning banner */}
+        <div style={{ ...s.warningBanner, borderLeftColor: '#f39c12' }}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 20, color: '#f39c12', flexShrink: 0, marginTop: 2 }}
+          >
+            info
+          </span>
+          <div>
+            <p style={s.warningTitle}>We're confirming your payment</p>
+            <p style={s.warningText}>
+              This is taking longer than usual. We're checking with Zenith Bank. Your account will
+              only be charged if the payment is confirmed.
+            </p>
+          </div>
+        </div>
+
+        {/* Detail card */}
+        <div style={s.detailCard}>
+          <DetailRow label="DATE" value={tx.date} />
+          <DetailRow label="REFERENCE" value={tx.ref} copyable />
+          <DetailRow label="FROM" value={tx.source} bankIcon />
+          <DetailRow
+            label="STATUS"
+            value={tx.statusNote || 'Confirming...'}
+            valueColor="#f39c12"
+          />
+          <DetailRow label="TYPE" value={tx.type} />
+        </div>
+
+        <button
+          style={{ ...s.primaryBtn, background: '#f39c12' }}
+          onClick={() => {}}
+        >
+          Check Status
+        </button>
+        <p style={s.pendingDisclaimer}>
+          We'll notify you when resolved. Do NOT retry this payment.
+        </p>
+        <button style={s.linkBtn} onClick={() => navigate('/dashboard')}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ────────────────────────────────── DETAIL ROW ─────────────────────────────── */
+
+function DetailRow({
+  label,
+  value,
+  copyable,
+  bankIcon,
+  typeIcon,
+  valueColor,
+}: {
+  label: string;
+  value: string;
+  copyable?: boolean;
+  bankIcon?: boolean;
+  typeIcon?: boolean;
+  valueColor?: string;
+}) {
+  return (
+    <div style={s.detailRow}>
+      <span style={s.detailLabel}>{label}</span>
+      <div style={s.detailValueRow}>
+        {bankIcon && (
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 16, color: '#636e72', marginRight: 6 }}
+          >
+            account_balance
+          </span>
+        )}
+        {typeIcon && (
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 16, color: '#636e72', marginRight: 6 }}
+          >
+            qr_code_2
+          </span>
+        )}
+        <span style={{ ...s.detailValue, color: valueColor || '#2d3436' }}>
+          {value}
+        </span>
+        {copyable && (
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 16, color: '#636e72', marginLeft: 8, cursor: 'pointer' }}
+            onClick={() => navigator.clipboard?.writeText(value)}
+          >
+            content_copy
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ────────────────────────────────── STYLES ─────────────────────────────────── */
+
 const s: Record<string, React.CSSProperties> = {
-  container: { fontFamily: "'DM Sans', sans-serif", minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#fff' },
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #f0f0f0' },
-  backBtn: { background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' },
-  headerTitle: { fontSize: 17, fontWeight: 600, color: '#1a1a4e' },
+  container: {
+    fontFamily: "'DM Sans', sans-serif",
+    minHeight: '100dvh',
+    display: 'flex',
+    flexDirection: 'column',
+    background: '#f7f8fc',
+  },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '14px 20px',
+    background: '#ffffff',
+    borderBottom: '1px solid #e8e9ed',
+  },
+  backBtn: {
+    background: 'none',
+    border: 'none',
+    padding: 0,
+    cursor: 'pointer',
+    display: 'flex',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: 700,
+    color: '#1a1a4e',
+  },
 
-  // Detail view
-  detailBody: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '28px 20px 20px' },
-  statusBadge: { display: 'inline-flex', alignItems: 'center', borderRadius: 20, padding: '6px 16px', marginBottom: 20 },
-  detailMerchant: { fontSize: 24, fontWeight: 700, color: '#1a1a4e', margin: '0 0 4px', textAlign: 'center' as const },
-  detailAmount: { fontSize: 32, fontWeight: 800, color: '#1a1a4e', margin: '0 0 32px' },
-  detailsCard: { width: '100%', borderTop: '1px solid #f0f0f0', paddingTop: 20 },
-  detailRow: { marginBottom: 24 },
-  detailLabel: { fontSize: 11, fontWeight: 600, color: '#636e72', letterSpacing: 0.8, display: 'block', marginBottom: 6, textTransform: 'uppercase' as const },
-  detailValue: { fontSize: 16, fontWeight: 500, color: '#1a1a4e' },
-  typeBadge: { display: 'inline-block', fontSize: 13, fontWeight: 500, color: '#1a1a4e', border: '1px solid #dfe6e9', borderRadius: 6, padding: '4px 12px' },
-  shareFooter: { padding: '16px 20px 32px' },
-  shareBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', padding: '16px 0', background: '#6c5ce7', color: '#fff', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer' },
+  body: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '24px 20px 32px',
+  },
 
-  // Pending view
-  pendingBody: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 20px 20px' },
-  pendingIcon: { width: 80, height: 80, borderRadius: '50%', background: '#fef9e7', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24, border: '3px solid #f39c12' },
-  pendingHeading: { fontSize: 26, fontWeight: 700, color: '#1a1a4e', margin: '0 0 8px' },
-  pendingSub: { fontSize: 15, color: '#636e72', textAlign: 'center' as const, lineHeight: 1.5, margin: '0 0 32px', maxWidth: 300 },
-  pendingCard: { width: '100%', border: '1px solid #dfe6e9', borderRadius: 12, padding: 20, marginBottom: 24 },
-  pendingLabel: { fontSize: 11, fontWeight: 600, color: '#636e72', letterSpacing: 0.8, textTransform: 'uppercase' as const },
-  awaitingBadge: { fontSize: 11, fontWeight: 700, color: '#f39c12', background: '#fef9e7', borderRadius: 4, padding: '3px 10px', marginTop: 4, letterSpacing: 0.5 },
-  infoRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #f5f5f5' },
-  infoLabel: { fontSize: 14, color: '#636e72' },
-  infoValue: { fontSize: 14, fontWeight: 600, color: '#1a1a4e' },
-  checkStatusBtn: { width: '100%', padding: '16px 0', background: '#f39c12', color: '#fff', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer', marginBottom: 16 },
-  disclaimer: { fontSize: 12, color: '#636e72', textAlign: 'center' as const, lineHeight: 1.5, maxWidth: 300 },
-  securedFooter: { display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 0 32px' },
+  /* Status pill */
+  statusPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    borderRadius: 20,
+    padding: '8px 20px',
+    marginBottom: 20,
+  },
 
-  // Failed view
-  failedBody: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 20px 20px' },
-  failedIcon: { width: 80, height: 80, borderRadius: '50%', background: '#e74c3c', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, boxShadow: '0 0 30px rgba(231,76,60,0.2)' },
-  failedBadge: { fontSize: 12, fontWeight: 700, color: '#e74c3c', background: '#fdeaea', borderRadius: 4, padding: '4px 14px', letterSpacing: 0.5, marginBottom: 16 },
-  failedHeading: { fontSize: 24, fontWeight: 700, color: '#1a1a4e', textAlign: 'center' as const, margin: '0 0 32px', lineHeight: 1.3 },
-  failedCard: { width: '100%', border: '1px solid #dfe6e9', borderRadius: 12, padding: 20, marginBottom: 32 },
-  failedFooter: { padding: '16px 20px 32px' },
-  retryBtn: { width: '100%', padding: '16px 0', background: '#6c5ce7', color: '#fff', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer', marginBottom: 12 },
-  closeBtn: { width: '100%', padding: '16px 0', background: 'transparent', color: '#636e72', border: '1.5px solid #dfe6e9', borderRadius: 12, fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer' },
+  /* Icon circles */
+  successCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: '50%',
+    background: '#27ae60',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  failedCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: '50%',
+    background: '#e74c3c',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  pendingCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: '50%',
+    background: '#f39c12',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+
+  merchantName: {
+    fontSize: 20,
+    fontWeight: 700,
+    color: '#1a1a4e',
+    margin: '0 0 4px',
+    textAlign: 'center' as const,
+  },
+  amount: {
+    fontSize: 28,
+    fontWeight: 800,
+    color: '#1a1a4e',
+    margin: '0 0 24px',
+  },
+
+  /* Warning banner */
+  warningBanner: {
+    display: 'flex',
+    gap: 12,
+    background: '#fef9e7',
+    borderRadius: 12,
+    padding: '14px 16px',
+    marginBottom: 24,
+    width: '100%',
+    borderLeft: '4px solid #f39c12',
+  },
+  warningTitle: {
+    fontSize: 14,
+    fontWeight: 700,
+    color: '#2d3436',
+    margin: '0 0 4px',
+  },
+  warningText: {
+    fontSize: 13,
+    color: '#636e72',
+    margin: 0,
+    lineHeight: 1.5,
+  },
+
+  /* Detail card */
+  detailCard: {
+    width: '100%',
+    background: '#ffffff',
+    borderRadius: 16,
+    padding: '4px 20px',
+    marginBottom: 24,
+    boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+  },
+  detailRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '16px 0',
+    borderBottom: '1px solid #f0f0f0',
+  },
+  detailLabel: {
+    fontSize: 12,
+    fontWeight: 600,
+    color: '#636e72',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase' as const,
+    flexShrink: 0,
+  },
+  detailValueRow: {
+    display: 'flex',
+    alignItems: 'center',
+  },
+  detailValue: {
+    fontSize: 14,
+    fontWeight: 500,
+    color: '#2d3436',
+  },
+
+  /* Buttons */
+  primaryBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    padding: 16,
+    background: '#6c5ce7',
+    color: '#ffffff',
+    border: 'none',
+    borderRadius: 12,
+    fontSize: 16,
+    fontWeight: 600,
+    fontFamily: "'DM Sans', sans-serif",
+    cursor: 'pointer',
+    marginBottom: 12,
+  },
+  linkBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#6c5ce7',
+    fontSize: 15,
+    fontWeight: 600,
+    fontFamily: "'DM Sans', sans-serif",
+    cursor: 'pointer',
+    padding: '8px 0',
+  },
+  pendingDisclaimer: {
+    fontSize: 12,
+    color: '#636e72',
+    textAlign: 'center' as const,
+    lineHeight: 1.5,
+    margin: '0 0 8px',
+    maxWidth: 300,
+  },
 };

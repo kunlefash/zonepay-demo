@@ -5,122 +5,266 @@ type Phase = 'idle' | 'scanning' | 'success';
 
 export function BiometricReg() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const prefix = location.pathname.startsWith('/j3') ? '/j3' : location.pathname.startsWith('/j2') ? '/j2' : '/j1';
+  const { pathname } = useLocation();
   const [phase, setPhase] = useState<Phase>('idle');
 
-  const nextRoute = prefix === '/j2' ? '/j2/review' : `${prefix}/waiting`;
+  const prefix = pathname.startsWith('/j5')
+    ? '/j5'
+    : pathname.startsWith('/j3')
+    ? '/j3'
+    : pathname.startsWith('/j2')
+    ? '/j2'
+    : '/j1';
 
-  const handleRegister = () => {
+  const isAuthOnly = prefix === '/j5' || prefix === '/j2';
+  const nextPage = prefix === '/j5' ? '/j5/processing' : prefix === '/j3' ? '/j3/waiting' : prefix === '/j2' ? '/j2/processing' : `${prefix}/waiting`;
+
+  const handleSetup = () => {
     setPhase('scanning');
     setTimeout(() => {
       setPhase('success');
-      setTimeout(() => navigate(nextRoute), 1200);
-    }, 2500);
+      setTimeout(() => navigate(nextPage), 1200);
+    }, 2000);
   };
 
+  const handleBack = () => navigate(-1);
+
   return (
-    <div style={s.container}>
-      {/* Face ID overlay */}
-      {phase !== 'idle' && (
-        <div style={s.faceIdOverlay}>
-          <div style={s.faceIdBox}>
-            {phase === 'scanning' && (
-              <>
-                <div style={s.scanFrame}>
-                  <div style={s.scanCornerTL} /><div style={s.scanCornerTR} />
-                  <div style={s.scanCornerBL} /><div style={s.scanCornerBR} />
-                  <span className="material-symbols-outlined" style={{ fontSize: 64, color: '#6c5ce7', animation: 'pulse 1s ease-in-out infinite' }}>face</span>
-                  <style>{`@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
-                    @keyframes scanLine { 0% { top: 10%; } 100% { top: 85%; } }
-                    @keyframes checkPop { 0% { transform: scale(0); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }`}</style>
-                  <div style={s.scanLine} />
-                </div>
-                <p style={s.scanText}>Scanning your face...</p>
-                <p style={s.scanSub}>Position your face within the frame</p>
-              </>
-            )}
-            {phase === 'success' && (
-              <>
-                <div style={s.successCircle}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 56, color: '#fff', animation: 'checkPop 0.5s cubic-bezier(0.34,1.56,0.64,1)' }}>check</span>
-                </div>
-                <p style={{ ...s.scanText, color: '#27ae60' }}>Biometric Registered!</p>
-                <p style={s.scanSub}>Redirecting to next step...</p>
-              </>
-            )}
+    <div style={s.page}>
+      <div style={s.wrapper}>
+        {/* Header */}
+        <div style={s.header}>
+          <span
+            className="material-symbols-outlined"
+            style={s.backBtn}
+            onClick={handleBack}
+          >
+            arrow_back
+          </span>
+          <span style={s.headerTitle}>{isAuthOnly ? 'Authenticate' : 'Security Setup'}</span>
+          <div style={{ width: 32 }} />
+        </div>
+
+        {/* Transaction banner — setup only */}
+        {!isAuthOnly && (
+          <div style={s.txBanner}>
+            <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#fff' }}>
+              account_balance_wallet
+            </span>
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.5, color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase' as const }}>
+                PENDING TRANSACTION
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>
+                {'\u20A6'}12,400 to Metro Supermarket
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Progress — setup only */}
+        <div style={s.content}>
+          {!isAuthOnly && (
+            <>
+              <div style={s.stepRow}>
+                <span style={s.stepLabel}>Step 2 of 3</span>
+                <span style={s.percentLabel}>66% Complete</span>
+              </div>
+              <div style={s.progressTrack}>
+                <div style={s.progressFill} />
+              </div>
+            </>
+          )}
+
+          <h1 style={s.heading}>{isAuthOnly ? 'Confirm Payment' : 'Secure Your Wallet'}</h1>
+          <p style={s.subheading}>{isAuthOnly ? 'Authenticate with Face ID to proceed' : 'Set up Face ID for fast, secure payments'}</p>
+
+          {/* Face ID area */}
+          <div style={s.fingerprintArea}>
+            <div style={{
+              ...s.fingerprintRing,
+              borderColor: phase === 'success' ? '#27ae60' : phase === 'scanning' ? '#6c5ce7' : '#e8e9ed',
+              boxShadow: phase === 'scanning' ? '0 0 0 8px rgba(108,92,231,0.15)' : phase === 'success' ? '0 0 0 8px rgba(39,174,96,0.15)' : 'none',
+            }}>
+              <div style={{
+                ...s.fingerprintInner,
+                background: phase === 'success' ? '#f0fff4' : '#f0eef9',
+              }}>
+                {phase === 'success' ? (
+                  <span className="material-symbols-outlined" style={{ fontSize: 56, color: '#27ae60', fontVariationSettings: "'FILL' 1" }}>
+                    check_circle
+                  </span>
+                ) : (
+                  <span className="material-symbols-outlined" style={{ fontSize: 56, color: '#6c5ce7' }}>
+                    face
+                  </span>
+                )}
+              </div>
+            </div>
+            {phase === 'scanning' && <div style={s.scanLabel}>Scanning face...</div>}
+            {phase === 'success' && <div style={{ ...s.scanLabel, color: '#27ae60' }}>{isAuthOnly ? 'Authenticated!' : 'Face ID registered!'}</div>}
+          </div>
+
+          <div style={{ flex: 1 }} />
+
+          {/* Button */}
+          <button
+            style={{
+              ...s.btn,
+              opacity: phase === 'idle' ? 1 : 0.6,
+            }}
+            onClick={phase === 'idle' ? handleSetup : undefined}
+            disabled={phase !== 'idle'}
+          >
+            {phase === 'idle' ? (isAuthOnly ? 'Authenticate with Face ID' : 'Set Up Face ID \u2192') : phase === 'scanning' ? 'Scanning...' : 'Done!'}
+          </button>
+
+          {/* Disclaimer */}
+          <div style={s.disclaimer}>
+            <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#636e72' }}>
+              lock
+            </span>
+            <span style={s.disclaimerText}>Your biometric data never leaves your device</span>
           </div>
         </div>
+      </div>
+
+      {/* Scanning overlay */}
+      {phase === 'scanning' && (
+        <>
+          <style>{`
+            @keyframes bioPulse {
+              0%, 100% { transform: scale(1); opacity: 0.5; }
+              50% { transform: scale(1.3); opacity: 0; }
+            }
+          `}</style>
+        </>
       )}
-
-      <div style={s.header}>
-        <button style={s.backBtn} onClick={() => navigate('/j1/confirm')}>
-          <span className="material-symbols-outlined" style={{ fontSize: 22, color: '#2d3436' }}>arrow_back</span>
-        </button>
-        <span style={s.headerTitle}>Biometric Access</span>
-        <span className="material-symbols-outlined" style={{ fontSize: 24, color: '#636e72', cursor: 'pointer' }}>help_outline</span>
-      </div>
-
-      {/* Step indicator */}
-      <div style={s.stepBar}>
-        <div style={s.stepDot} /><div style={s.stepDot} /><div style={s.stepDotActive} /><div style={s.stepDot} />
-        <span style={s.stepText}>Step 3 of 4</span>
-      </div>
-
-      <div style={s.body}>
-        <div style={s.iconCircle}>
-          <span className="material-symbols-outlined" style={{ fontSize: 64, color: '#6c5ce7' }}>face</span>
-        </div>
-
-        <h1 style={s.heading}>Secure Your Wallet</h1>
-        <p style={s.desc}>Register your Face ID to confirm payments quickly and securely.</p>
-
-        <button style={s.registerBtn} onClick={handleRegister}>
-          <span className="material-symbols-outlined" style={{ fontSize: 20, color: '#fff', marginRight: 8 }}>face</span>
-          Register Face ID
-        </button>
-
-        <div style={s.privacyRow}>
-          <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#636e72', marginRight: 8, flexShrink: 0 }}>lock</span>
-          <span style={s.privacyText}>Your Face ID data stays on your device and is never shared with ZonePay.</span>
-        </div>
-      </div>
-
-      <div style={s.footer}>
-        <span style={s.footerText}>SECURED BY ZONEPAY</span>
-      </div>
     </div>
   );
 }
 
 const s: Record<string, React.CSSProperties> = {
-  container: { fontFamily: "'DM Sans', sans-serif", minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#fff' },
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #dfe6e9' },
-  backBtn: { background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' },
-  headerTitle: { fontSize: 17, fontWeight: 600, color: '#2d3436' },
-  stepBar: { display: 'flex', alignItems: 'center', gap: 6, padding: '12px 20px' },
-  stepDot: { width: 24, height: 4, borderRadius: 99, background: '#dfe6e9' },
-  stepDotActive: { width: 24, height: 4, borderRadius: 99, background: '#6c5ce7' },
-  stepText: { fontSize: 11, color: '#636e72', marginLeft: 'auto', fontWeight: 600, letterSpacing: 0.5 },
-  body: { flex: 1, padding: '32px 20px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center' },
-  iconCircle: { width: 120, height: 120, borderRadius: '50%', border: '3px solid rgba(108,92,231,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0eef9', marginBottom: 32 },
-  heading: { fontSize: 24, fontWeight: 700, color: '#1a1a4e', margin: '0 0 12px 0', textAlign: 'center' as const },
-  desc: { fontSize: 15, color: '#636e72', textAlign: 'center' as const, lineHeight: 1.5, margin: '0 0 36px 0', maxWidth: 300 },
-  registerBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: 340, padding: '16px 0', background: '#6c5ce7', color: '#fff', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer', marginBottom: 32 },
-  privacyRow: { display: 'flex', alignItems: 'flex-start', maxWidth: 320, textAlign: 'center' as const },
-  privacyText: { fontSize: 13, color: '#636e72', lineHeight: 1.5 },
-  footer: { display: 'flex', justifyContent: 'center', padding: '16px 0 28px', borderTop: '1px solid #dfe6e9' },
-  footerText: { fontSize: 11, fontWeight: 700, color: '#636e72', letterSpacing: 1 },
-  // Face ID overlay
-  faceIdOverlay: { position: 'fixed' as const, inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  faceIdBox: { display: 'flex', flexDirection: 'column' as const, alignItems: 'center', padding: 32 },
-  scanFrame: { width: 180, height: 180, borderRadius: 32, position: 'relative' as const, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24, overflow: 'hidden' },
-  scanCornerTL: { position: 'absolute' as const, top: 0, left: 0, width: 40, height: 40, borderTop: '3px solid #6c5ce7', borderLeft: '3px solid #6c5ce7', borderRadius: '12px 0 0 0' },
-  scanCornerTR: { position: 'absolute' as const, top: 0, right: 0, width: 40, height: 40, borderTop: '3px solid #6c5ce7', borderRight: '3px solid #6c5ce7', borderRadius: '0 12px 0 0' },
-  scanCornerBL: { position: 'absolute' as const, bottom: 0, left: 0, width: 40, height: 40, borderBottom: '3px solid #6c5ce7', borderLeft: '3px solid #6c5ce7', borderRadius: '0 0 0 12px' },
-  scanCornerBR: { position: 'absolute' as const, bottom: 0, right: 0, width: 40, height: 40, borderBottom: '3px solid #6c5ce7', borderRight: '3px solid #6c5ce7', borderRadius: '0 0 12px 0' },
-  scanLine: { position: 'absolute' as const, left: 10, right: 10, height: 2, background: 'linear-gradient(90deg, transparent, #6c5ce7, transparent)', animation: 'scanLine 1.5s ease-in-out infinite alternate' },
-  scanText: { fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 8 },
-  scanSub: { fontSize: 14, color: 'rgba(255,255,255,0.6)' },
-  successCircle: { width: 100, height: 100, borderRadius: '50%', background: '#27ae60', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24, boxShadow: '0 0 40px rgba(39,174,96,0.4)' },
+  page: {
+    minHeight: '100vh',
+    background: '#f7f8fc',
+    fontFamily: "'DM Sans', sans-serif",
+    display: 'flex',
+    justifyContent: 'center',
+  },
+  wrapper: { width: '100%', maxWidth: 400 },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '16px 20px',
+    background: '#fff',
+  },
+  backBtn: { fontSize: 22, color: '#6c5ce7', cursor: 'pointer' },
+  headerTitle: { fontSize: 16, fontWeight: 700, color: '#1a1a4e' },
+  txBanner: {
+    background: 'linear-gradient(135deg, #6c5ce7, #5a4bd1)',
+    padding: '12px 20px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+  },
+  content: {
+    background: '#fff',
+    borderRadius: '24px 24px 0 0',
+    padding: '24px 24px 32px',
+    minHeight: 'calc(100vh - 120px)',
+    display: 'flex',
+    flexDirection: 'column' as const,
+  },
+  stepRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  stepLabel: { fontSize: 13, fontWeight: 600, color: '#636e72' },
+  percentLabel: { fontSize: 12, fontWeight: 600, color: '#6c5ce7' },
+  progressTrack: {
+    height: 4,
+    borderRadius: 2,
+    background: '#e8e9ed',
+    marginBottom: 28,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    width: '66%',
+    height: '100%',
+    borderRadius: 2,
+    background: '#6c5ce7',
+  },
+  heading: {
+    fontSize: 24,
+    fontWeight: 700,
+    color: '#1a1a4e',
+    margin: '0 0 8px',
+    textAlign: 'center' as const,
+  },
+  subheading: {
+    fontSize: 14,
+    color: '#636e72',
+    textAlign: 'center' as const,
+    margin: '0 0 32px',
+  },
+  fingerprintArea: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    alignItems: 'center',
+    gap: 16,
+    marginBottom: 32,
+  },
+  fingerprintRing: {
+    width: 140,
+    height: 140,
+    borderRadius: '50%',
+    border: '3px solid #e8e9ed',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transition: 'all 0.4s ease',
+  },
+  fingerprintInner: {
+    width: 120,
+    height: 120,
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transition: 'background 0.4s ease',
+  },
+  scanLabel: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: '#6c5ce7',
+  },
+  btn: {
+    width: '100%',
+    padding: 16,
+    borderRadius: 12,
+    border: 'none',
+    background: 'linear-gradient(135deg, #6c5ce7, #5a4bd1)',
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 600,
+    fontFamily: "'DM Sans', sans-serif",
+    cursor: 'pointer',
+    boxShadow: '0 4px 16px rgba(108,92,231,0.3)',
+    transition: 'opacity 0.3s',
+  },
+  disclaimer: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 16,
+  },
+  disclaimerText: {
+    fontSize: 12,
+    color: '#636e72',
+  },
 };
